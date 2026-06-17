@@ -71,6 +71,32 @@ class Customer:
         """
         return len(self.purchaseHistory) > 0
     
+    def getTotalSpent(self):
+        """Calculate total amount spent across all purchases.
+        
+        Returns:
+            float: Sum of all transaction totals. Returns 0.0 if no purchase history.
+        """
+        return sum(transaction.computeTotal() for transaction in self.purchaseHistory)
+    
+    def getAverageTransactionValue(self):
+        """Calculate the average value of a transaction.
+        
+        Returns:
+            float: Mean transaction total. Returns 0.0 if no purchase history.
+        """
+        if not self.purchaseHistory:
+            return 0.0
+        return self.getTotalSpent() / len(self.purchaseHistory)
+    
+    def getTotalItemsPurchased(self):
+        """Calculate total number of items bought across all transactions.
+        
+        Returns:
+            int: Total count of all items in all transactions. Returns 0 if no purchase history.
+        """
+        return sum(len(transaction.selectedItems) for transaction in self.purchaseHistory)
+    
     def __repr__(self):
         """Return a string representation of the Customer."""
         return f"Customer(name='{self.name}', purchases={len(self.purchaseHistory)})"
@@ -108,6 +134,29 @@ class Transaction:
             float: The sum of prices of all items in selectedItems. Returns 0.0 if empty.
         """
         return sum(item.price for item in self.selectedItems)
+    
+    def getHighestPricedItem(self):
+        """Get the most expensive item in this transaction.
+        
+        Returns:
+            Food: The Food object with the highest price, or None if transaction is empty.
+        """
+        if not self.selectedItems:
+            return None
+        return max(self.selectedItems, key=lambda item: item.price)
+    
+    def sortItemsByPrice(self, ascending=True):
+        """Return items sorted by price.
+        
+        Does not modify the original selectedItems list.
+        
+        Args:
+            ascending (bool, optional): If True, sort low to high. If False, high to low. Defaults to True.
+            
+        Returns:
+            list: A new list of Food objects sorted by price.
+        """
+        return sorted(self.selectedItems, key=lambda item: item.price, reverse=not ascending)
     
     def __repr__(self):
         """Return a string representation of the Transaction."""
@@ -151,6 +200,59 @@ class Menu:
             list: A list of Food objects matching the specified category.
         """
         return [item for item in self.items if item.category.lower() == category.lower()]
+    
+    def searchByName(self, name_query):
+        """Search menu items by name.
+        
+        Searches for items whose name contains the query string (case-insensitive).
+        
+        Args:
+            name_query (str): The search term to match in food names.
+            
+        Returns:
+            list: A list of Food objects whose names contain the search term.
+        """
+        query_lower = name_query.lower()
+        return [item for item in self.items if query_lower in item.name.lower()]
+    
+    def sortByName(self):
+        """Return menu items sorted alphabetically by name.
+        
+        Does not modify the original items list.
+        
+        Returns:
+            list: A new list of Food objects sorted by name (A-Z).
+        """
+        return sorted(self.items, key=lambda item: item.name.lower())
+    
+    def getCategoryStats(self):
+        """Get statistics aggregated by category.
+        
+        Returns:
+            dict: Dictionary with category names as keys, and dicts with 'count' and 'avg_price' as values.
+                  Returns empty dict if menu is empty.
+        """
+        if not self.items:
+            return {}
+        
+        stats = {}
+        for item in self.items:
+            category = item.category
+            if category not in stats:
+                stats[category] = {'items': [], 'count': 0, 'total_price': 0.0}
+            stats[category]['items'].append(item)
+            stats[category]['count'] += 1
+            stats[category]['total_price'] += item.price
+        
+        # Convert to final format with average price
+        result = {}
+        for category, data in stats.items():
+            result[category] = {
+                'count': data['count'],
+                'avg_price': data['total_price'] / data['count'] if data['count'] > 0 else 0.0
+            }
+        
+        return result
     
     def __repr__(self):
         """Return a string representation of the Menu."""
